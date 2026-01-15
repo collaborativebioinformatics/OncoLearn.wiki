@@ -1,8 +1,8 @@
 ## OncoLearn Wiki
 
 ### API
-- [Xena Browser API](./api/Xena-Browser-API.md)
-- [TCIA API](./api/TCIA-API.md)
+- [Xena Browser API](Xena-Browser-API)
+- [TCIA API](TCIA-API)
 
 ### CLI
-- [CLI](./cli/CLI.md)
+- [CLI](CLI)
