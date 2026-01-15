@@ -1,5 +1,3 @@
-# OncoLearn CLI
-
 The OncoLearn CLI provides a comprehensive toolkit for cancer genomics data analysis and biomarker discovery.
 
 ## Overview
