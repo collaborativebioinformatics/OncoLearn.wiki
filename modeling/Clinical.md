@@ -1,0 +1,130 @@
+# Clinical (Tabular-Only) Model
+
+The clinical model trains on miRNA expression data alone using a **gene encoder** (RNA BERT). No imaging data or imaging checkpoint is required.
+
+---
+
+## Checkpoints
+
+### RNA BERT (gene encoder)
+
+| Property | Value |
+|----------|-------|
+| Model | `ibm-research/biomed.rna.bert.110m.mlm.multitask.v1` |
+| Source | HuggingFace (gated) |
+| Required | No — falls back to a linear projection automatically |
+
+The gene encoder will attempt to download RNA BERT from HuggingFace on first run. If the model is gated (requires a token) or you are offline, it falls back silently to a linear projection and training continues normally.
+
+To enable RNA BERT, set your HuggingFace token:
+
+```bash
+export HF_TOKEN=hf_...
+```
+
+Or in Docker, add it to `.docker.env`:
+
+```
+HF_TOKEN=hf_...
+```
+
+---
+
+## Configuration
+
+The tabular-only config lives at `data/configs/tcga_brca_tabular_only.yaml`.
+
+```yaml
+model:
+  name: gated_late_fusion
+  num_stage_classes: 5       # number of cancer stage classes
+  num_subtype_classes: 0     # set > 0 to add a subtype classification head
+  freeze_encoders: true      # freeze RNA BERT weights during training
+  dropout: 0.2
+  modality_dropout_prob: 0.0 # stochastic modality dropout (0 = disabled)
+  encoders:
+    - name: gene
+      output_dim: 128        # embedding dimension from the gene encoder
+
+modalities:
+  - name: tabular
+    cohort_code: TCGA-BRCA
+    features_files:
+      - TCGA-BRCA.mirna.tsv
+      - pam50.tsv
+
+training:
+  max_epochs: 50
+  learning_rate: 0.0001
+  weight_decay: 0.00001
+  batch_size: 16
+  accelerator: auto          # "cpu", "gpu", or "auto"
+  early_stopping_patience: 10
+  use_class_weights: true    # inverse-frequency class weighting
+  scheduler: cosine
+  seed: 42
+
+output:
+  dir: outputs
+  experiment_name: tcga_brca_tabular_only
+  save_every_n_epochs: 5
+```
+
+### Key options
+
+| Option | Description |
+|--------|-------------|
+| `model.num_stage_classes` | Number of cancer stage classes in the dataset |
+| `model.freeze_encoders` | `true` to keep RNA BERT weights frozen (recommended) |
+| `model.modality_dropout_prob` | Drop probability per modality during training; `0.0` disables |
+| `training.use_class_weights` | Compute inverse-frequency weights to handle class imbalance |
+| `training.accelerator` | `"auto"` detects GPU automatically; use `"cpu"` to force CPU |
+| `splits_dir` | Path to a folder containing `train.txt`, `test.txt`, `validation.txt` for fixed splits |
+
+---
+
+## Training
+
+### Quickstart (shorthand variant)
+
+```bash
+python -m oncolearn.trainer --variant v2_no_imaging --epochs 20 --batch_size 32
+```
+
+### With a custom config
+
+```bash
+python -m oncolearn.trainer --config data/configs/tcga_brca_tabular_only.yaml
+```
+
+### With epoch/batch overrides
+
+```bash
+python -m oncolearn.trainer --variant v2_no_imaging --epochs 50 --batch_size 16
+```
+
+### In Docker (WSL2/AMD)
+
+```bash
+docker compose --profile prod-amd run --rm -it pytorch-prod-amd-wsl \
+  python -m oncolearn.trainer --variant v2_no_imaging --epochs 20 --batch_size 32
+```
+
+---
+
+## Expected Output
+
+```
+Epoch 2/50  ━━━━━━━━━━━━━━━━━ 8/8
+  train_loss: 1.241
+  val_loss:   1.439
+  val_acc:    0.375
+```
+
+Checkpoints are saved to `outputs/tcga_brca_tabular_only/`:
+- `best_model.ckpt` — best validation accuracy
+- `epoch_N.ckpt` — periodic snapshots
+
+---
+
+See the [Training guide](../guides/Training) for a full breakdown of arguments and output format, and the [Docker guide](../guides/Docker) for all available services.

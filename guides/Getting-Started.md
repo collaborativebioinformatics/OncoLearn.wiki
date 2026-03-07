@@ -104,24 +104,17 @@ See the [Training Pipeline](Training) page for a full breakdown of arguments, va
 If you are on Windows with WSL2, the recommended way to run training is via the pre-built Docker image:
 
 ```bash
-# Build (one-time, ~30 minutes due to ROCm PyTorch download)
-docker compose --profile prod-amd build pytorch-prod-amd
+# Build (one-time)
+docker compose --profile prod-amd build pytorch-prod-amd-wsl
 
 # Run training
-docker run --rm \
-  --shm-size=2g \
-  --device /dev/dxg \
-  -v "$(pwd)/data:/workspace/data:ro" \
-  -v "$(pwd)/src:/workspace/src" \
-  -v "$(pwd)/.hf-cache:/root/.cache/huggingface" \
-  -v "$(pwd)/outputs:/workspace/outputs" \
-  -e LD_LIBRARY_PATH=/usr/lib/wsl/lib \
-  -v /usr/lib/wsl:/usr/lib/wsl:ro \
-  oncolearn-pytorch-prod-amd:latest \
-  python -m oncolearn.trainer --variant v1_imaging --epochs 10 --batch_size 8
+docker compose --profile prod-amd run --rm -it pytorch-prod-amd-wsl \
+  python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
 ```
 
 > ROCm does not work on WSL2. Training automatically falls back to CPU.
+
+See the [Docker guide](Docker) for all services, volume mounts, and manual `docker run` commands.
 
 ---
 

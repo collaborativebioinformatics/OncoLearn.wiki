@@ -77,10 +77,12 @@ python -m oncolearn.trainer --variant v1_imaging --epochs 20 --batch_size 8
 
 ## Running in Docker (WSL2)
 
-Use `docker compose` with the `pytorch-prod-amd-wsl` service:
+### `docker compose` (recommended)
+
+Use the `pytorch-prod-amd-wsl` service — volumes and memory limits are pre-configured in `docker-compose.yml`:
 
 ```bash
-docker compose --profile prod-amd run --rm pytorch-prod-amd-wsl \
+docker compose --profile prod-amd run --rm -it pytorch-prod-amd-wsl \
   python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
 ```
 
@@ -94,6 +96,27 @@ The service mounts the following directories automatically (see `docker-compose.
 | `.hf-cache/` | Persists HuggingFace model downloads |
 | `models/` | Saved model checkpoints |
 | `outputs/` | Training logs and Lightning checkpoints |
+
+### `docker run` (manual)
+
+If you need to run outside of Compose, you must pass all mounts and limits explicitly:
+
+```bash
+docker run --rm -it \
+  --memory 20g \
+  --memory-swap 10g \
+  --device /dev/dxg \
+  -e LD_LIBRARY_PATH=/usr/lib/wsl/lib \
+  -v "$(pwd)/data:/workspace/data:ro" \
+  -v "$(pwd)/configs:/workspace/configs:ro" \
+  -v "$(pwd)/models:/workspace/models" \
+  -v "$(pwd)/outputs:/workspace/outputs" \
+  -v "$(pwd)/.hf-cache:/root/.cache/huggingface" \
+  -v "$(pwd)/src:/workspace/src" \
+  -v /usr/lib/wsl:/usr/lib/wsl:ro \
+  oncolearn-pytorch-prod-amd-wsl:latest \
+  python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
+```
 
 > **Note:** ROCm does not work on WSL2. Training automatically falls back to CPU.
 
