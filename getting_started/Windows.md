@@ -54,10 +54,10 @@ uv sync --extra rocm --extra multimodal
 
 ```bash
 # miRNA expression
-oncolearn download --xena --cohorts BRCA --category mirna_seq --unzip --output ./data/xenabrowser
+oncolearn xena download --cohorts BRCA --category mirna_seq --unzip --output ./data/xenabrowser
 
 # PAM50 subtype labels
-oncolearn download --xena --cohorts BRCA --category clinical --unzip --output ./data/xenabrowser
+oncolearn xena download --cohorts BRCA --category clinical --unzip --output ./data/xenabrowser
 ```
 
 ### Run training (tabular only — no GPU required)

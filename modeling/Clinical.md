@@ -14,7 +14,7 @@ The clinical model trains on miRNA expression data alone using a **gene encoder*
 | Source | HuggingFace (gated) |
 | Required | No — falls back to a linear projection automatically |
 
-The gene encoder will attempt to download RNA BERT from HuggingFace on first run. If the model is gated (requires a token) or you are offline, it falls back silently to a linear projection and training continues normally.
+The gene encoder attempts to download RNA BERT from HuggingFace on first run. If the model is gated (requires a token) or you are offline, it falls back silently to a linear projection and training continues normally.
 
 To enable RNA BERT, set your HuggingFace token:
 
@@ -32,26 +32,29 @@ HF_TOKEN=hf_...
 
 ## Configuration
 
-The tabular-only config lives at `data/configs/tcga_brca_tabular_only.yaml`.
+The tabular-only config lives at `data/configs/modeling/multimodal/tcga_brca_tabular_only.yaml`.
 
 ```yaml
+data:
+  modalities:
+    - name: tabular
+      base_directory: data/xenabrowser
+      cohort_code: TCGA-BRCA
+      files:
+        - TCGA-BRCA.mirna.tsv
+        - pam50.tsv
+  splits_dir: null   # set to a kfold fold directory for fixed splits
+
 model:
   name: gated_late_fusion
-  num_stage_classes: 5       # number of cancer stage classes
+  num_stage_classes: 4       # number of cancer stage classes (I/II/III/IV)
   num_subtype_classes: 0     # set > 0 to add a subtype classification head
   freeze_encoders: true      # freeze RNA BERT weights during training
   dropout: 0.2
   modality_dropout_prob: 0.0 # stochastic modality dropout (0 = disabled)
   encoders:
-    - name: gene
+    - name: oncolearn.encoder.multimodal.RNABERTEncoder
       output_dim: 128        # embedding dimension from the gene encoder
-
-modalities:
-  - name: tabular
-    cohort_code: TCGA-BRCA
-    features_files:
-      - TCGA-BRCA.mirna.tsv
-      - pam50.tsv
 
 training:
   max_epochs: 50
@@ -79,7 +82,7 @@ output:
 | `model.modality_dropout_prob` | Drop probability per modality during training; `0.0` disables |
 | `training.use_class_weights` | Compute inverse-frequency weights to handle class imbalance |
 | `training.accelerator` | `"auto"` detects GPU automatically; use `"cpu"` to force CPU |
-| `splits_dir` | Path to a folder containing `train.txt`, `test.txt`, `validation.txt` for fixed splits |
+| `splits_dir` | Path to a folder containing `train.txt`, `test.txt`, `validation.txt` for fixed K-fold splits |
 
 ---
 
@@ -88,25 +91,25 @@ output:
 ### Quickstart (shorthand variant)
 
 ```bash
-python -m oncolearn.trainer --variant v2_no_imaging --epochs 20 --batch_size 32
+oncolearn train --variant v2_no_imaging --epochs 20 --batch_size 32
 ```
 
 ### With a custom config
 
 ```bash
-python -m oncolearn.trainer --config data/configs/tcga_brca_tabular_only.yaml
+oncolearn train --config data/configs/modeling/multimodal/tcga_brca_tabular_only.yaml
 ```
 
 ### With epoch/batch overrides
 
 ```bash
-python -m oncolearn.trainer --variant v2_no_imaging --epochs 50 --batch_size 16
+oncolearn train --variant v2_no_imaging --epochs 50 --batch_size 16
 ```
 
 ### In Docker (WSL2/AMD)
 
 ```bash
-docker compose --profile prod-amd run --rm -it pytorch-prod-amd-wsl \
+docker compose --profile prod-amd run --rm pytorch-prod-amd-wsl \
   python -m oncolearn.trainer --variant v2_no_imaging --epochs 20 --batch_size 32
 ```
 

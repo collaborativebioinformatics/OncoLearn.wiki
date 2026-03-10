@@ -54,27 +54,27 @@ pip install -e ".[multimodal]"
 
 ```bash
 # miRNA expression for TCGA-BRCA
-oncolearn download --xena --cohorts BRCA --category mirna_seq --unzip --output ./data/xenabrowser
+oncolearn xena download --cohorts BRCA --category mirna_seq --unzip --output ./data/xenabrowser
 
 # PAM50 subtype labels
-oncolearn download --xena --cohorts BRCA --category clinical --unzip --output ./data/xenabrowser
+oncolearn xena download --cohorts BRCA --category clinical --unzip --output ./data/xenabrowser
 ```
 
 ### Imaging data (TCIA) — optional
 
 ```bash
 # Download manifest and images
-oncolearn download --tcia --cohorts BRCA --yes --output ./data/tcia
+oncolearn tcia download --cohorts BRCA --yes --output ./data/tcia
 ```
 
 For large image datasets, consider splitting the manifest for parallel downloads:
 
 ```bash
-oncolearn preprocess --tcia --manifest ./data/tcia/BRCA/manifest.tcia --split 4
+oncolearn tcia preprocess --manifest ./data/tcia/BRCA/manifest.tcia --split 4
 
 # Then download each split in parallel
-oncolearn download --tcia --manifest ./data/tcia/BRCA/manifest_split001.tcia --yes
-oncolearn download --tcia --manifest ./data/tcia/BRCA/manifest_split002.tcia --yes
+oncolearn tcia download --cohorts BRCA --manifest ./data/tcia/BRCA/manifest_split001.tcia --yes
+oncolearn tcia download --cohorts BRCA --manifest ./data/tcia/BRCA/manifest_split002.tcia --yes
 ```
 
 See the [CLI Reference](CLI) for all available flags.

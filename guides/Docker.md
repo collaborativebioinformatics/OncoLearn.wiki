@@ -114,6 +114,6 @@ The `pytorch-prod-amd-wsl` service mounts the following directories automaticall
 
 ## Notes
 
-- **ROCm on WSL2**: ROCm does not work on WSL2. Training automatically falls back to CPU.
+- **ROCm on WSL2**: ROCm works on WSL2 via `/dev/dxg`. The `pytorch-prod-amd-wsl` service mounts `/opt/rocm/lib` and sets `LD_LIBRARY_PATH` automatically. Native Linux AMD services use `/dev/kfd` and `/dev/dri` instead.
 - **Live code**: The `src/` volume mount means you can edit source files on the host and re-run training without rebuilding the image.
 - **HuggingFace token**: RNA BERT is a gated model. Set `HF_TOKEN` in `.docker.env` to enable it; otherwise the gene encoder falls back to a linear projection automatically.
