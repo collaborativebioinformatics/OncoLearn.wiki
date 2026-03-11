@@ -15,11 +15,10 @@
 
 ### CLI
 - [CLI Overview](CLI)
-- Commands
-    - [train](CLI-Train)
-    - [xena](CLI-Xena)
-    - [tcia](CLI-TCIA)
-    - [cbioportal](CLI-cBioPortal)
+- [train](CLI-Train)
+- [xena](CLI-Xena)
+- [tcia](CLI-TCIA)
+- [cbioportal](CLI-cBioPortal)
 
 ### Modeling
 - [Clinical](Modeling-Clinical)
