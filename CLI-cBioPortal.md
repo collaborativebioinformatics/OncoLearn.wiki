@@ -98,4 +98,4 @@ datasets:
 2. Find the `study_id` using the live search: `oncolearn cbioportal download --list --search <keyword>`
 3. No Python code changes needed — the builder picks up new YAML files automatically.
 
-See the [cBioPortal API](../api/cBioPortal-API) for the underlying Python API.
+See the [cBioPortal API](cBioPortal-API) for the underlying Python API.

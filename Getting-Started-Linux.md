@@ -78,4 +78,4 @@ python -m oncolearn.trainer --variant v1_imaging --epochs 10 --batch_size 8
 ## Notes
 
 - **RNA BERT:** The gene encoder uses a gated HuggingFace model. If you don't have access, it automatically falls back to a linear projection — training still works.
-- **Issues:** If something doesn't work, please [open a GitHub issue](../../issues) with your OS, GPU model, and the full error output.
+- **Issues:** If something doesn't work, please [open a GitHub issue](https://github.com/collaborativebioinformatics/OncoLearn/issues) with your OS, GPU model, and the full error output.

@@ -95,7 +95,7 @@ python -m oncolearn.trainer --variant v2_no_imaging --epochs 20 --batch_size 32
 python -m oncolearn.trainer --variant v1_imaging --epochs 10 --batch_size 8
 ```
 
-See the [Training Pipeline](Training) page for a full breakdown of arguments, variants, and expected output.
+See the [Training Pipeline](Guide-Training) page for a full breakdown of arguments, variants, and expected output.
 
 ---
 
@@ -114,7 +114,7 @@ docker compose --profile prod-amd run --rm -it pytorch-prod-amd-wsl \
 
 > ROCm does not work on WSL2. Training automatically falls back to CPU.
 
-See the [Docker guide](Docker) for all services, volume mounts, and manual `docker run` commands.
+See the [Docker guide](Guide-Docker) for all services, volume mounts, and manual `docker run` commands.
 
 ---
 
@@ -138,6 +138,6 @@ data/
 
 ## Next Steps
 
-- [Training Pipeline](Training) — Configure epochs, batch size, and variants
+- [Training Pipeline](Guide-Training) — Configure epochs, batch size, and variants
 - [Xena Browser API](Xena-Browser-API) — Use the Python API to download data programmatically
 - [TCIA API](TCIA-API) — Download and manage imaging manifests from Python

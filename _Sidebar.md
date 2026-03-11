@@ -4,25 +4,25 @@
 - [Home](Home)
 
 ### Getting Started
-- [Windows](getting_started/Windows)
-- [Linux](getting_started/Linux)
+- [Windows](Getting-Started-Windows)
+- [Linux](Getting-Started-Linux)
 
 ### CLI Reference
-- [CLI Overview](cli/CLI)
-- [train](cli/Train)
-- [xena](cli/Xena)
-- [tcia](cli/TCIA)
-- [cbioportal](cli/cBioPortal)
+- [CLI Overview](CLI)
+- [train](CLI-Train)
+- [xena](CLI-Xena)
+- [tcia](CLI-TCIA)
+- [cbioportal](CLI-cBioPortal)
 
 ### Modeling
-- [Clinical](modeling/Clinical)
-- [Multimodal](modeling/Multimodal)
+- [Clinical](Modeling-Clinical)
+- [Multimodal](Modeling-Multimodal)
 
 ### Guides
-- [Training](guides/Training)
-- [Docker](guides/Docker)
+- [Training](Guide-Training)
+- [Docker](Guide-Docker)
 
 ### API
-- [Xena Browser API](api/Xena-Browser-API)
-- [TCIA API](api/TCIA-API)
-- [cBioPortal API](api/cBioPortal-API)
+- [Xena Browser API](Xena-Browser-API)
+- [TCIA API](TCIA-API)
+- [cBioPortal API](cBioPortal-API)

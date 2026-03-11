@@ -115,4 +115,4 @@ oncolearn tcia download --cohorts BRCA --manifest ./data/tcia/BRCA/manifest_spli
 oncolearn tcia download --cohorts BRCA --manifest ./data/tcia/BRCA/manifest_split004.tcia --yes
 ```
 
-See the [TCIA API](../api/TCIA-API) for the underlying Python API.
+See the [TCIA API](TCIA-API) for the underlying Python API.

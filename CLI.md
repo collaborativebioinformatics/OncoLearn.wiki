@@ -20,12 +20,12 @@ Commands:
 
 | Command | Description |
 |---------|-------------|
-| [`oncolearn train`](Train) | Train a model from a YAML config or shorthand variant |
-| [`oncolearn tcia download`](TCIA) | Download TCIA imaging manifests and images |
-| [`oncolearn tcia preprocess`](TCIA) | Split manifests for parallel image downloads |
-| [`oncolearn xena download`](Xena) | Download genomic/clinical data from UCSC Xena Browser |
-| [`oncolearn xena preprocess`](Xena) | Generate K-fold patient-ID split files |
-| [`oncolearn cbioportal download`](cBioPortal) | Download cancer study data from cBioPortal REST API |
+| [`oncolearn train`](CLI-Train) | Train a model from a YAML config or shorthand variant |
+| [`oncolearn tcia download`](CLI-TCIA) | Download TCIA imaging manifests and images |
+| [`oncolearn tcia preprocess`](CLI-TCIA) | Split manifests for parallel image downloads |
+| [`oncolearn xena download`](CLI-Xena) | Download genomic/clinical data from UCSC Xena Browser |
+| [`oncolearn xena preprocess`](CLI-Xena) | Generate K-fold patient-ID split files |
+| [`oncolearn cbioportal download`](CLI-cBioPortal) | Download cancer study data from cBioPortal REST API |
 
 ---
 

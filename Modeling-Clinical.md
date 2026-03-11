@@ -130,4 +130,4 @@ Checkpoints are saved to `outputs/tcga_brca_tabular_only/`:
 
 ---
 
-See the [Training guide](../guides/Training) for a full breakdown of arguments and output format, and the [Docker guide](../guides/Docker) for all available services.
+See the [Training guide](Guide-Training) for a full breakdown of arguments and output format, and the [Docker guide](Guide-Docker) for all available services.

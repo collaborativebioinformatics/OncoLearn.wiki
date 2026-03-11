@@ -137,4 +137,4 @@ Available category filters for `--category`:
 | `manifest` | Manifest files |
 | `multimodal` | Combined data types |
 
-See the [Xena Browser API](../api/Xena-Browser-API) for the underlying Python API.
+See the [Xena Browser API](Xena-Browser-API) for the underlying Python API.

@@ -20,28 +20,28 @@ OncoLearn is a multimodal machine learning toolkit for cancer genomics analysis 
 ## Table of Contents
 
 ### Getting Started
-- [Windows (WSL2)](getting_started/Windows) — Installation and setup on Windows
-- [Linux](getting_started/Linux) — Installation and setup on Linux
+- [Windows (WSL2)](Getting-Started-Windows) — Installation and setup on Windows
+- [Linux](Getting-Started-Linux) — Installation and setup on Linux
 
 ### CLI Reference
-- [CLI Overview](cli/CLI) — Top-level commands and end-to-end examples
-- [train](cli/Train) — Train a model from a config or variant shorthand
-- [xena](cli/Xena) — Download and preprocess UCSC Xena Browser data
-- [tcia](cli/TCIA) — Download and preprocess TCIA imaging data
-- [cbioportal](cli/cBioPortal) — Download data from cBioPortal REST API
+- [CLI Overview](CLI) — Top-level commands and end-to-end examples
+- [train](CLI-Train) — Train a model from a config or variant shorthand
+- [xena](CLI-Xena) — Download and preprocess UCSC Xena Browser data
+- [tcia](CLI-TCIA) — Download and preprocess TCIA imaging data
+- [cbioportal](CLI-cBioPortal) — Download data from cBioPortal REST API
 
 ### Modeling
-- [Clinical / Tabular-Only](modeling/Clinical) — Gene (miRNA) encoder, config reference, and quickstart
-- [Multimodal](modeling/Multimodal) — Gene + image fusion model, checkpoints, and config reference
+- [Clinical / Tabular-Only](Modeling-Clinical) — Gene (miRNA) encoder, config reference, and quickstart
+- [Multimodal](Modeling-Multimodal) — Gene + image fusion model, checkpoints, and config reference
 
 ### Guides
-- [Training Pipeline](guides/Training) — Config options, variants, Docker usage, and output format
-- [Docker](guides/Docker) — Available services, build commands, and volume mounts
+- [Training Pipeline](Guide-Training) — Config options, variants, Docker usage, and output format
+- [Docker](Guide-Docker) — Available services, build commands, and volume mounts
 
 ### Python API
-- [Xena Browser API](api/Xena-Browser-API) — Python API for genomics data download
-- [TCIA API](api/TCIA-API) — Python API for imaging manifest and image download
-- [cBioPortal API](api/cBioPortal-API) — Python API for cBioPortal REST data access
+- [Xena Browser API](Xena-Browser-API) — Python API for genomics data download
+- [TCIA API](TCIA-API) — Python API for imaging manifest and image download
+- [cBioPortal API](cBioPortal-API) — Python API for cBioPortal REST data access
 
 ---
 

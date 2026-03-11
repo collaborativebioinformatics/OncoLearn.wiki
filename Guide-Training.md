@@ -100,7 +100,7 @@ The service mounts the following directories automatically (see `docker-compose.
 | `models/` | Saved model checkpoints |
 | `outputs/` | Training logs and Lightning checkpoints |
 
-See the [Docker guide](Docker) for all available services and build commands.
+See the [Docker guide](Guide-Docker) for all available services and build commands.
 
 ---
 

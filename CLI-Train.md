@@ -41,4 +41,4 @@ oncolearn train --variant v1_imaging --epochs 20 --batch_size 8
 
 - `--config` and `--variant` are mutually exclusive; `--config` takes precedence.
 - `--epochs` and `--batch_size` are only honoured when using `--variant`; they are ignored when a full config is provided.
-- See [Training Pipeline](../guides/Training) for a full breakdown of config options, output format, and Docker usage.
+- See [Training Pipeline](Guide-Training) for a full breakdown of config options, output format, and Docker usage.
