@@ -35,43 +35,50 @@ HF_TOKEN=hf_...
 The tabular-only config lives at `data/configs/modeling/multimodal/tcga_brca_tabular_only.yaml`.
 
 ```yaml
-data:
-  modalities:
-    - name: tabular
-      base_directory: data/xenabrowser
-      cohort_code: TCGA-BRCA
-      files:
-        - TCGA-BRCA.mirna.tsv
-        - pam50.tsv
-  splits_dir: null   # set to a kfold fold directory for fixed splits
-
 model:
-  name: gated_late_fusion
+  name: oncolearn.model.multimodal.gated_late_fusion
   num_stage_classes: 4       # number of cancer stage classes (I/II/III/IV)
-  num_subtype_classes: 0     # set > 0 to add a subtype classification head
+  num_subtype_classes: 0
   freeze_encoders: true      # freeze RNA BERT weights during training
   dropout: 0.2
   modality_dropout_prob: 0.0 # stochastic modality dropout (0 = disabled)
   encoders:
     - name: oncolearn.encoder.multimodal.RNABERTEncoder
+      modality: oncolearn.modality.gene
       output_dim: 128        # embedding dimension from the gene encoder
+
+data:
+  pipeline: data/configs/modeling/multimodal/preprocessing/tcga_brca_xenabrowser.py
+  splits_dir: null           # set to a kfold fold directory for fixed splits
 
 training:
   max_epochs: 50
-  learning_rate: 0.0001
-  weight_decay: 0.00001
   batch_size: 16
+  num_workers: 4
   accelerator: auto          # "cpu", "gpu", or "auto"
+  devices: 1
   early_stopping_patience: 10
   use_class_weights: true    # inverse-frequency class weighting
-  scheduler: cosine
   seed: 42
+  optimizer:
+    name: torch.optim.AdamW
+    params:
+      lr: 0.0001
+      weight_decay: 0.00001
+  scheduler:
+    name: torch.optim.lr_scheduler.CosineAnnealingLR
+    params:
+      T_max: null
+    monitor: val_loss
+    interval: epoch
 
 output:
   dir: outputs
   experiment_name: tcga_brca_tabular_only
   save_every_n_epochs: 5
 ```
+
+The `data.pipeline` field points to a Python file that defines which datasets to load and how to join them. The pipeline for this config (`tcga_brca_xenabrowser.py`) loads miRNA expression and AJCC stage labels from XenaBrowser. See [Pipeline DSL](Modeling-Pipeline) for details.
 
 ### Key options
 
@@ -82,7 +89,21 @@ output:
 | `model.modality_dropout_prob` | Drop probability per modality during training; `0.0` disables |
 | `training.use_class_weights` | Compute inverse-frequency weights to handle class imbalance |
 | `training.accelerator` | `"auto"` detects GPU automatically; use `"cpu"` to force CPU |
-| `splits_dir` | Path to a folder containing `train.txt`, `test.txt`, `validation.txt` for fixed K-fold splits |
+| `data.splits_dir` | Path to a folder containing `train.txt`, `test.txt`, `validation.txt` for fixed K-fold splits |
+
+---
+
+## Data Prerequisites
+
+```bash
+# miRNA expression
+oncolearn xena download --cohorts BRCA --category mirna_seq --unzip
+
+# Clinical (stage labels)
+oncolearn xena download --cohorts BRCA --category clinical --unzip
+```
+
+Data is written to `data/sources/xenabrowser/TCGA-BRCA/`.
 
 ---
 
@@ -130,4 +151,4 @@ Checkpoints are saved to `outputs/tcga_brca_tabular_only/`:
 
 ---
 
-See the [Training guide](Guide-Training) for a full breakdown of arguments and output format, and the [Docker guide](Guide-Docker) for all available services.
+See the [Training guide](Guide-Training) for a full breakdown of arguments and output format, and the [Docker guide](Getting-Started-Docker) for all available services.

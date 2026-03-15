@@ -1,8 +1,14 @@
 # Multimodal Model
 
-The multimodal model trains on **miRNA expression + MRI/mammography imaging** using a gene encoder (RNA BERT) and a 3D hierarchical image encoder (FM-BCMRI). Both modalities are fused via a gated late-fusion module.
+The multimodal model trains on **gene expression + clinical features + MRI/mammography imaging** using three encoders fused via a gated late-fusion module:
 
-> This variant requires imaging data downloaded via TCIA and a pretrained FM-BCMRI checkpoint. Patient overlap between tabular and imaging datasets is small (inner join on `patient_id` across gene ∩ image ∩ clinical).
+| Encoder | Class | Input |
+|---------|-------|-------|
+| Gene | `RNABERTEncoder` (RNA BERT 110M) | mRNA expression matrix |
+| Clinical | `FTTransformerEncoder` | Clinical feature vector |
+| Image *(optional)* | `MRMGHierarchicalImageEncoder` (FM-BCMRI 3D ViT) | DICOM MRI series |
+
+> Patient overlap is small: only patients present in **all** modalities (gene ∩ clinical ∩ image) are included (inner join on `patient_id`).
 
 ---
 
@@ -39,139 +45,148 @@ If the checkpoint is missing, the image encoder logs a warning and continues wit
 
 ---
 
-## Configuration
+## Config Files
 
-The multimodal config lives at `data/configs/modeling/multimodal/tcga_brca_multimodal.yaml`.
+Two ready-made multimodal configs are provided, differing only in the label task:
+
+| Config | Pipeline | Labels | Classes |
+|--------|----------|--------|---------|
+| `tcga_brca_cbioportal_pam50.yaml` | `tcga_brca_cbioportal_pam50.py` | PAM50 subtype (Basal/Her2/LumA/LumB/Normal) | 5 |
+| `tcga_brca_cbioportal_stage.yaml` | `tcga_brca_cbioportal_stage.py` | AJCC pathologic stage (I/II/III/IV) | 4 |
+
+Both use cBioPortal as the data source (clinical + mRNA) and TCIA for imaging.
+
+### PAM50 config (`tcga_brca_cbioportal_pam50.yaml`)
 
 ```yaml
-data:
-  modalities:
-    - name: tabular
-      base_directory: data/xenabrowser
-      cohort_code: TCGA-BRCA
-      files:
-        - TCGA-BRCA.mirna.tsv
-        - pam50.tsv
-    - name: image
-      base_directory: data/tcia
-      cohort_code: TCGA-BRCA
-      n_slices: 5            # number of MRI slices to sample per patient
-    - name: clinical
-      base_directory: data/cbioportal
-      cohort_code: TCGA-BRCA
-      files:
-        - TCGA-BRCA.clinical.tsv
-  splits_dir: null           # set to a kfold fold directory for fixed splits
-
 model:
-  name: gated_late_fusion
-  num_stage_classes: 4       # number of cancer stage classes (I/II/III/IV)
-  num_subtype_classes: 0     # set > 0 to add a subtype classification head
-  freeze_encoders: true      # freeze pretrained encoder weights during training
+  name: oncolearn.model.multimodal.gated_late_fusion
+  num_stage_classes: 5   # PAM50: Basal / Her2 / LumA / LumB / Normal
+  num_subtype_classes: 0
+  freeze_encoders: true
   dropout: 0.2
-  modality_dropout_prob: 0.0 # stochastic modality dropout (0 = disabled)
+  modality_dropout_prob: 0.3
   encoders:
     - name: oncolearn.encoder.multimodal.RNABERTEncoder
+      modality: oncolearn.modality.gene
       output_dim: 128
-    - name: oncolearn.encoder.multimodal.ImageEncoder
+    - name: oncolearn.encoder.multimodal.FTTransformerEncoder
+      modality: oncolearn.modality.clinical
+      output_dim: 64
+    - name: oncolearn.encoder.multimodal.MRMGHierarchicalImageEncoder
+      modality: oncolearn.modality.image
       output_dim: 256
       checkpoint_path: /workspace/models/breast_MR_checkpoint.pth.tar
 
+data:
+  pipeline: data/configs/modeling/multimodal/preprocessing/tcga_brca_cbioportal_pam50.py
+  splits_dir: data/configs/modeling/multimodal/splits/pam50/kfold/fold_0
+
 training:
   max_epochs: 50
-  learning_rate: 0.0001
-  weight_decay: 0.00001
   batch_size: 8              # smaller batch recommended — imaging tensors are large
+  num_workers: 4
   accelerator: auto
+  devices: 1
   early_stopping_patience: 10
   use_class_weights: true
-  scheduler: cosine
   seed: 42
+  optimizer:
+    name: torch.optim.AdamW
+    params:
+      lr: 0.0001
+      weight_decay: 0.00001
 
 output:
   dir: outputs
-  experiment_name: tcga_brca_multimodal
+  experiment_name: tcga_brca_cbioportal_pam50
   save_every_n_epochs: 5
 ```
+
+The `data.pipeline` field points to a Python pipeline file that defines which datasets to load and how to join them. See [Pipeline DSL](Modeling-Pipeline) for details.
 
 ### Key options
 
 | Option | Description |
 |--------|-------------|
 | `model.encoders[image].checkpoint_path` | Path to the FM-BCMRI `.pth.tar` checkpoint |
-| `model.freeze_encoders` | `true` to freeze both RNA BERT and FM-BCMRI backbones |
-| `model.modality_dropout_prob` | Randomly drop a modality during training to improve robustness; at least one modality is always kept |
-| `data.modalities[image].n_slices` | Number of MRI slices sampled per patient per forward pass |
+| `model.freeze_encoders` | `true` to freeze RNA BERT and FM-BCMRI backbones |
+| `model.modality_dropout_prob` | Randomly drop a modality during training; at least one modality is always kept |
 | `training.batch_size` | Keep low (8–16) when imaging is enabled — image tensors are memory-intensive |
-| `training.use_class_weights` | Inverse-frequency class weighting — recommended given the small patient overlap dataset |
-| `splits_dir` | Path to a folder with `train.txt`, `test.txt`, `validation.txt` for fixed K-fold splits |
+| `training.use_class_weights` | Inverse-frequency class weighting — recommended given the small patient overlap |
+| `data.splits_dir` | Path to a folder with `train.txt`, `test.txt`, `validation.txt` for fixed K-fold splits |
 
 ---
 
 ## Data Prerequisites
 
 ```bash
-# Tabular (miRNA + PAM50 labels)
-oncolearn xena download --cohorts BRCA --category mirna_seq --unzip
-oncolearn xena download --cohorts BRCA --category clinical --unzip
+# mRNA expression (cBioPortal)
+oncolearn cbioportal download --cohorts BRCA
 
 # Imaging (TCIA)
 oncolearn tcia download --cohorts BRCA --yes
-
-# Clinical (cBioPortal, for stage labels)
-oncolearn cbioportal download --cohorts BRCA
 ```
 
 Expected layout after downloading:
 
 ```
 data/
-├── xenabrowser/
-│   └── TCGA-BRCA/
-│       ├── TCGA-BRCA.mirna.tsv
-│       └── pam50.tsv
-├── tcia/
-│   └── TCGA-BRCA/
-│       └── TCIA_TCGA-BRCA_*/
-│           └── TCGA-BRCA/
-└── cbioportal/
-    └── TCGA-BRCA/
-        └── TCGA-BRCA.clinical.tsv
+├── sources/
+│   ├── cbioportal/
+│   │   └── TCGA-BRCA/
+│   └── tcia/
+│       └── TCGA-BRCA/
+│           └── TCIA_TCGA-BRCA_*/
+│               └── TCGA-BRCA/
 ```
 
-### Generate K-Fold Splits
+---
 
-With a multimodal config, `xena preprocess` automatically intersects gene ∩ image ∩ clinical patient sets before stratifying:
+## Generate K-Fold Splits
+
+Before training, generate stratified K-fold patient splits. The command intersects gene ∩ clinical ∩ image patient sets and stratifies on the chosen label:
 
 ```bash
-oncolearn xena preprocess \
-  --config data/configs/modeling/multimodal/tcga_brca_multimodal.yaml \
-  --n_splits 5 --seed 42
+# 5-fold stratified splits — PAM50
+oncolearn preprocess multimodal kfold 5 --stratified --label pam50
+
+# 5-fold stratified splits — AJCC stage
+oncolearn preprocess multimodal kfold 5 --stratified --label stage
 ```
 
-Then set `splits_dir` in your config to one of the generated fold directories.
+Output is written to `data/configs/modeling/multimodal/splits/<label>/kfold/fold_N/`.
+
+Then set `data.splits_dir` in your YAML config to one of the generated fold directories:
+
+```yaml
+data:
+  pipeline: data/configs/modeling/multimodal/preprocessing/tcga_brca_cbioportal_pam50.py
+  splits_dir: data/configs/modeling/multimodal/splits/pam50/kfold/fold_0
+```
+
+See [`oncolearn preprocess multimodal kfold`](CLI-Preprocess) for the full reference.
 
 ---
 
 ## Training
 
-### Quickstart (shorthand variant)
+### With a config file (recommended)
 
 ```bash
-oncolearn train --variant v1_imaging --epochs 10 --batch_size 8
-```
+# PAM50
+oncolearn train --config data/configs/modeling/multimodal/tcga_brca_cbioportal_pam50.yaml
 
-### With a custom config
-
-```bash
-oncolearn train --config data/configs/modeling/multimodal/tcga_brca_multimodal.yaml
+# AJCC stage
+oncolearn train --config data/configs/modeling/multimodal/tcga_brca_cbioportal_stage.yaml
 ```
 
 ### In Docker (WSL2/AMD)
 
 ```bash
 docker compose --profile prod-amd run --rm pytorch-prod-amd-wsl \
-  python -m oncolearn.trainer --variant v1_imaging --epochs 10 --batch_size 8
+  python -m oncolearn.trainer \
+    --config data/configs/modeling/multimodal/tcga_brca_cbioportal_pam50.yaml
 ```
 
 ---
@@ -185,12 +200,12 @@ Epoch 2/50  ━━━━━━━━━━━━━━━━━ 4/4
   val_acc:    0.200
 ```
 
-> The effective dataset is smaller than the tabular-only variant because only patients present in **all** modalities are included (inner join on `patient_id`).
+> The effective dataset is small because only patients present in **all** modalities are included (inner join on `patient_id`).
 
-Checkpoints are saved to `outputs/tcga_brca_multimodal/`:
+Checkpoints are saved to `outputs/tcga_brca_cbioportal_pam50/` (or `tcga_brca_cbioportal_stage/`):
 - `best_model.ckpt` — best validation accuracy
 - `epoch_N.ckpt` — periodic snapshots
 
 ---
 
-See the [Training guide](Guide-Training) for a full breakdown of arguments and output format, and the [Docker guide](Guide-Docker) for all available services.
+See the [Training guide](Guide-Training) for a full breakdown of arguments and output format, and the [Docker guide](Getting-Started-Docker) for all available services.

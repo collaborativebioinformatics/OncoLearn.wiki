@@ -63,7 +63,9 @@ oncolearn xena download --cohorts BRCA --output ./data/xenabrowser
 
 ## `oncolearn xena preprocess`
 
-Generate stratified K-fold patient-ID split files from a config. Reads patient IDs from the Xena tabular modality, intersects with any other modalities declared in the config (e.g., imaging), and uses clinical stage labels for stratification.
+Generate stratified K-fold patient-ID split files from a Xena tabular config. Reads patient IDs from the tabular modality and uses clinical stage labels for stratification.
+
+> **For multimodal (cBioPortal + TCIA) configs**, use [`oncolearn preprocess multimodal kfold`](CLI-Preprocess) instead — it intersects gene ∩ clinical ∩ image patient sets across all three sources.
 
 ### Usage
 
@@ -92,8 +94,8 @@ oncolearn xena preprocess \
   --config data/configs/modeling/multimodal/tcga_brca_tabular_only.yaml \
   --n_splits 10 --seed 42
 
-# Multimodal config — intersects gene ∩ image ∩ clinical patients
-oncolearn xena preprocess --config data/configs/modeling/multimodal/tcga_brca_multimodal.yaml --n_splits 5
+# Tabular-only config — 5-fold splits from Xena data
+oncolearn xena preprocess --config data/configs/modeling/multimodal/tcga_brca_tabular_only.yaml --n_splits 5
 ```
 
 Output files are written under the output directory:

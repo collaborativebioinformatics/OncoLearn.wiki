@@ -89,7 +89,8 @@ docker run --rm -it \
   -v "$(pwd)/.hf-cache:/root/.cache/huggingface" \
   -v "$(pwd)/src:/workspace/src" \
   -v /usr/lib/wsl:/usr/lib/wsl:ro \
-  -v /usr/lib/wsl/lib/libdxcore.so:/usr/lib/libdxcore.so:ro \
+  -v /opt/rocm/lib:/opt/rocm/lib:ro \
+  -e LD_LIBRARY_PATH=/opt/rocm/lib:/usr/lib/wsl/lib \
   oncolearn-pytorch-prod-amd \
   python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
 ```
@@ -109,11 +110,12 @@ The `pytorch-prod-amd-wsl` service mounts the following directories automaticall
 | `./models` | `/workspace/models` | Saved model checkpoints |
 | `./outputs` | `/workspace/outputs` | Training logs and Lightning checkpoints |
 | `/usr/lib/wsl` | `/usr/lib/wsl` (read-only) | WSL2 GPU libraries |
+| `/opt/rocm/lib` | `/opt/rocm/lib` (read-only) | ROCm runtime libraries (`libroctx64.so`, etc.) |
 
 ---
 
 ## Notes
 
-- **ROCm on WSL2**: ROCm works on WSL2 via `/dev/dxg`. The `pytorch-prod-amd-wsl` service mounts `/opt/rocm/lib` and sets `LD_LIBRARY_PATH` automatically. Native Linux AMD services use `/dev/kfd` and `/dev/dri` instead.
+- **ROCm on WSL2**: ROCm works on WSL2 via `/dev/dxg` (not `/dev/kfd`/`/dev/dri` which are native Linux). The `pytorch-prod-amd-wsl` service mounts `/opt/rocm/lib` and sets `LD_LIBRARY_PATH=/opt/rocm/lib:/usr/lib/wsl/lib` automatically. Native Linux AMD services use `/dev/kfd` and `/dev/dri` instead.
 - **Live code**: The `src/` volume mount means you can edit source files on the host and re-run training without rebuilding the image.
 - **HuggingFace token**: RNA BERT is a gated model. Set `HF_TOKEN` in `.docker.env` to enable it; otherwise the gene encoder falls back to a linear projection automatically.

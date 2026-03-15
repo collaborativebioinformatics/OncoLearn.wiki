@@ -16,6 +16,7 @@
 ### CLI
 - [CLI Overview](CLI)
 - [train](CLI-Train)
+- [preprocess](CLI-Preprocess)
 - [xena](CLI-Xena)
 - [tcia](CLI-TCIA)
 - [cbioportal](CLI-cBioPortal)
@@ -23,6 +24,7 @@
 ### Modeling
 - [Clinical](Modeling-Clinical)
 - [Multimodal](Modeling-Multimodal)
+- [Pipeline DSL](Modeling-Pipeline)
 
 ### Guides
 - [Training](Guide-Training)

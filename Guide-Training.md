@@ -1,6 +1,6 @@
 # Training Pipeline
 
-The OncoLearn training pipeline trains a multimodal cancer classification model using genomic (miRNA/RNA), and optionally medical imaging, data.
+The OncoLearn training pipeline trains a multimodal cancer classification model using genomic (miRNA/mRNA), clinical, and optionally medical imaging data.
 
 ## Overview
 
@@ -8,7 +8,8 @@ The trainer builds a **GatedLateFusionClassifier** from encoders specified in th
 
 | Encoder | Model | Input |
 |---------|-------|-------|
-| Gene | RNA BERT (`ibm-research/biomed.rna.bert.110m.mlm.multitask.v1`) | miRNA expression matrix |
+| Gene | RNA BERT (`ibm-research/biomed.rna.bert.110m.mlm.multitask.v1`) | miRNA / mRNA expression matrix |
+| Clinical *(optional)* | FT-Transformer | Clinical feature vector |
 | Image *(optional)* | FM-BCMRI 3D ViT | MRI/mammography images |
 
 > **Note:** RNA BERT is a gated HuggingFace model. If it cannot be downloaded (no token, or offline), the gene encoder automatically falls back to a linear projection so training can proceed without pretrained weights.
@@ -23,16 +24,19 @@ Training is driven by PyTorch Lightning with AdamW, a cosine LR scheduler, and e
 
 Experiments are specified via YAML configs under `data/configs/modeling/multimodal/`:
 
-| Config | Variant | Description |
-|--------|---------|-------------|
-| `tcga_brca_tabular_only.yaml` | `v2_no_imaging` | Tabular-only (miRNA + PAM50) |
-| `tcga_brca_multimodal.yaml` | `v1_imaging` | Multimodal (miRNA + imaging) |
+| Config | Variant | Data source | Labels |
+|--------|---------|-------------|--------|
+| `tcga_brca_tabular_only.yaml` | `v2_no_imaging` | XenaBrowser | AJCC stage (gene only) |
+| `tcga_brca_cbioportal_pam50.yaml` | — | cBioPortal | PAM50 subtype (gene + clinical + image) |
+| `tcga_brca_cbioportal_stage.yaml` | — | cBioPortal | AJCC stage (gene + clinical + image) |
 
 Use `--config` to pass any config directly:
 
 ```bash
 oncolearn train --config data/configs/modeling/multimodal/tcga_brca_tabular_only.yaml
 ```
+
+Each YAML config references a **pipeline file** (`data.pipeline`) that defines which datasets to load and how they are joined. See [Pipeline DSL](Modeling-Pipeline) for details.
 
 ---
 
@@ -51,9 +55,9 @@ python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `--config` | — | Path to a YAML config (takes precedence over `--variant`) |
-| `--variant` | `v2_no_imaging` | Shorthand: `v1_imaging` loads `tcga_brca_multimodal.yaml`; `v2_no_imaging` loads `tcga_brca_tabular_only.yaml` |
-| `--epochs` | *(from config)* | Override `training.max_epochs` (shorthand only) |
-| `--batch_size` | *(from config)* | Override `training.batch_size` (shorthand only) |
+| `--variant` | `v2_no_imaging` | Shorthand: `v2_no_imaging` loads `tcga_brca_tabular_only.yaml` |
+| `--epochs` | `10` | Override `training.max_epochs` (shorthand only) |
+| `--batch_size` | `16` | Override `training.batch_size` (shorthand only) |
 
 ---
 
@@ -61,21 +65,25 @@ python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
 
 ### `v2_no_imaging` — Tabular only
 
-Uses only the gene/miRNA encoder. Useful when image data is unavailable or for faster iteration.
+Uses only the gene/miRNA encoder with XenaBrowser data. Useful when image data is unavailable or for faster iteration.
 
 ```bash
 oncolearn train --variant v2_no_imaging --epochs 20 --batch_size 32
 ```
 
-### `v1_imaging` — Multimodal (tabular + image)
+### Multimodal (cBioPortal)
 
-Loads both the tabular data module and the image data module, joins them on `patient_id`, and trains the full two-encoder fusion model.
+For multimodal training (gene + clinical + image), pass a config directly:
 
 ```bash
-oncolearn train --variant v1_imaging --epochs 20 --batch_size 8
+# PAM50 subtype prediction
+oncolearn train --config data/configs/modeling/multimodal/tcga_brca_cbioportal_pam50.yaml
+
+# AJCC stage prediction
+oncolearn train --config data/configs/modeling/multimodal/tcga_brca_cbioportal_stage.yaml
 ```
 
-> Requires image data under `data/tcia/` and tabular data under `data/xenabrowser/`.
+> Multimodal training requires K-fold splits pre-generated with `oncolearn preprocess multimodal kfold`. See [K-Fold Splits](#k-fold-splits) below.
 
 ---
 
@@ -94,26 +102,35 @@ The service mounts the following directories automatically (see `docker-compose.
 
 | Mount | Purpose |
 |-------|---------|
-| `data/` | Read-only input data (Xena + TCIA) |
+| `data/` | Read-only input data |
 | `src/` | Live code — changes take effect without rebuilding the image |
 | `.hf-cache/` | Persists HuggingFace model downloads |
 | `models/` | Saved model checkpoints |
 | `outputs/` | Training logs and Lightning checkpoints |
 
-See the [Docker guide](Guide-Docker) for all available services and build commands.
+See the [Docker guide](Getting-Started-Docker) for all available services and build commands.
 
 ---
 
 ## Data Prerequisites
 
-Before training, download the required data using the CLI:
+### Tabular-only
 
 ```bash
-# Tabular (miRNA + PAM50 labels)
+# miRNA expression
 oncolearn xena download --cohorts BRCA --category mirna_seq --unzip
-oncolearn xena download --cohorts BRCA --category clinical --unzip
 
-# Imaging (optional, v1_imaging only)
+# Clinical / stage labels
+oncolearn xena download --cohorts BRCA --category clinical --unzip
+```
+
+### Multimodal (cBioPortal)
+
+```bash
+# mRNA + clinical data (cBioPortal)
+oncolearn cbioportal download --cohorts BRCA
+
+# Imaging (TCIA)
 oncolearn tcia download --cohorts BRCA --yes
 ```
 
@@ -121,21 +138,26 @@ Expected directory layout:
 
 ```
 data/
-  xenabrowser/
-    TCGA-BRCA/
-      TCGA-BRCA.mirna.tsv
-      pam50.tsv
-  tcia/
-    TCGA-BRCA/
-      TCIA_TCGA-BRCA_*/
-        TCGA-BRCA/
+└── sources/
+    ├── xenabrowser/
+    │   └── TCGA-BRCA/
+    │       ├── TCGA-BRCA.mirna.tsv
+    │       └── TCGA-BRCA.clinical.tsv
+    ├── cbioportal/
+    │   └── TCGA-BRCA/
+    └── tcia/
+        └── TCGA-BRCA/
+            └── TCIA_TCGA-BRCA_*/
+                └── TCGA-BRCA/
 ```
 
 ---
 
 ## K-Fold Splits
 
-Generate stratified K-fold patient splits before training for reproducible cross-validation:
+Generate stratified K-fold patient splits before training for reproducible cross-validation.
+
+### Tabular-only splits
 
 ```bash
 oncolearn xena preprocess \
@@ -143,13 +165,24 @@ oncolearn xena preprocess \
   --n_splits 5 --seed 42
 ```
 
+### Multimodal splits
+
+```bash
+# PAM50 subtype labels
+oncolearn preprocess multimodal kfold 5 --stratified --label pam50
+
+# AJCC stage labels
+oncolearn preprocess multimodal kfold 5 --stratified --label stage
+```
+
+The multimodal command automatically intersects gene ∩ image ∩ clinical patient sets before stratifying. See [`oncolearn preprocess multimodal kfold`](CLI-Preprocess) for all options.
+
 Then add the split folder to your config:
 
 ```yaml
-splits_dir: data/configs/modeling/multimodal/splits/kfold/fold_0
+data:
+  splits_dir: data/configs/modeling/multimodal/splits/pam50/kfold/fold_0
 ```
-
-For multimodal configs, `preprocess` automatically intersects gene ∩ image ∩ clinical patient sets before stratifying.
 
 ---
 
@@ -178,6 +211,9 @@ Early stopping triggers when `val_acc` does not improve for `early_stopping_pati
 |--------|-------------|
 | `model.modality_dropout_prob` | Stochastically drop a modality during training (at least one is always kept) |
 | `training.use_class_weights` | Inverse-frequency class weighting to handle imbalanced stages |
-| `splits_dir` | Path to external `train.txt` / `test.txt` / `validation.txt` split files |
+| `data.splits_dir` | Path to external `train.txt` / `test.txt` / `validation.txt` split files |
 | `training.hpo` | Optuna hyperparameter optimisation config (`n_trials`, `search_space`) |
+| `training.cross_validation` | Cross-validation over pre-generated K-fold dirs; metrics averaged across folds |
 | `training.accelerator` | `"auto"` detects GPU automatically; `"cpu"` forces CPU |
+| `training.regularization.gradient_clip_val` | Gradient clipping (0 = disabled) |
+| `training.regularization.l1_lambda` | L1 weight regularisation strength |
