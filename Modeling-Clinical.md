@@ -130,7 +130,7 @@ oncolearn train --variant v2_no_imaging --epochs 50 --batch_size 16
 ### In Docker (WSL2/AMD)
 
 ```bash
-docker compose --profile prod-amd run --rm pytorch-prod-amd-wsl \
+docker compose --profile prod-rocm-wsl run --rm prod-rocm-wsl \
   python -m oncolearn.trainer --variant v2_no_imaging --epochs 20 --batch_size 32
 ```
 

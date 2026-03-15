@@ -184,7 +184,7 @@ oncolearn train --config data/configs/modeling/multimodal/tcga_brca_cbioportal_s
 ### In Docker (WSL2/AMD)
 
 ```bash
-docker compose --profile prod-amd run --rm pytorch-prod-amd-wsl \
+docker compose --profile prod-rocm-wsl run --rm prod-rocm-wsl \
   python -m oncolearn.trainer \
     --config data/configs/modeling/multimodal/tcga_brca_cbioportal_pam50.yaml
 ```

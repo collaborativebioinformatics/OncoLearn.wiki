@@ -91,10 +91,19 @@ oncolearn train --config data/configs/modeling/multimodal/tcga_brca_cbioportal_s
 
 ### `docker compose` (recommended)
 
-Use the `pytorch-prod-amd-wsl` service — volumes and memory limits are pre-configured in `docker-compose.yml`:
+Pick the service matching your GPU — volumes and memory limits are pre-configured in `docker-compose.yml`:
 
 ```bash
-docker compose --profile prod-amd run --rm pytorch-prod-amd-wsl \
+# AMD/WSL2
+docker compose --profile prod-rocm-wsl run --rm prod-rocm-wsl \
+  python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
+
+# AMD/native Linux
+docker compose --profile prod-rocm run --rm prod-rocm \
+  python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
+
+# NVIDIA
+docker compose --profile prod-cuda run --rm prod-cuda \
   python -m oncolearn.trainer --variant v2_no_imaging --epochs 10 --batch_size 8
 ```
 
